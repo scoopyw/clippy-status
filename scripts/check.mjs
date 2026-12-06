@@ -14,6 +14,11 @@ const TIMEOUT_MS = 15000;
 const SLOW_MS = 4000;          // answered, but slowly: "slow", not down
 const RETRIES = 2;             // a failure is retried before it counts
 const RETRY_GAP_MS = 15000;
+// Rounds in a row a service has to fail before anyone is told. One round that
+// fails while the next one passes is the network between GitHub and the
+// server, not the site: on 2026-12-06 one round lost its answers while the
+// server logged every request as served in 0.2 s (Leon wants no noise).
+const ALERT_AFTER = 2;
 const HISTORY_DAYS = 90;
 const MAX_INCIDENTS = 60;
 
@@ -139,9 +144,11 @@ for (let i = 0; i < services.length; i++) {
   const wasDown = prev?.status === 'down';
   const isDown = r.status === 'down';
   const since = prev && (prev.status === 'down') === isDown ? prev.since : now;
+  const fails = isDown ? (wasDown ? (prev.fails ?? ALERT_AFTER) + 1 : 1) : 0;
+  const open = incidents.find((x) => x.service === svc.id && !x.end);
 
   current.services.push({
-    id: svc.id, status: r.status, code: r.code, ms: r.ms, why: r.why, since,
+    id: svc.id, status: r.status, code: r.code, ms: r.ms, why: r.why, since, fails,
   });
 
   // Daily buckets: how many checks, how many passed, total response time.
@@ -150,26 +157,27 @@ for (let i = 0; i < services.length; i++) {
   d.total += 1;
   if (!isDown) { d.up += 1; d.ms += r.ms; }
 
-  if (isDown && !wasDown) {
+  if (isDown && fails >= ALERT_AFTER && !open) {
     const issue = await gh('POST', '/issues', {
       title: `${svc.name} is down`,
-      body: `**${svc.name}** (${svc.url}) stopped answering at ${now}.\n\nReason: ${r.why}\n\nThis issue closes by itself when it is back.`,
+      body: `**${svc.name}** (${svc.url}) stopped answering at ${since}.\n\nReason: ${r.why}\n\nThis issue closes by itself when it is back.`,
       labels: ['outage'],
     });
     incidents.unshift({
-      id: `${svc.id}-${now}`, service: svc.id, start: now, end: null, why: r.why, issue: issue?.number ?? null,
+      id: `${svc.id}-${since}`, service: svc.id, start: since, end: null, why: r.why, issue: issue?.number ?? null,
     });
     await discord(`🔴 **${svc.name} is down** (${r.why}). <https://status.clippy.gg>`);
-  } else if (!isDown && wasDown) {
-    const open = incidents.find((x) => x.service === svc.id && !x.end);
-    if (open) {
+  } else if (!isDown && open) {
+    // Only an outage someone was told about is announced as over; a single
+    // failed round passes in silence.
+    {
       open.end = now;
       if (open.issue) {
         await gh('POST', `/issues/${open.issue}/comments`, { body: `Back at ${now}, after about ${minutes(open.start, now)} min.` });
         await gh('PATCH', `/issues/${open.issue}`, { state: 'closed' });
       }
     }
-    await discord(`🟢 **${svc.name} is back**${open ? ` after about ${minutes(open.start, now)} min` : ''}. <https://status.clippy.gg>`);
+    await discord(`🟢 **${svc.name} is back** after about ${minutes(open.start, now)} min. <https://status.clippy.gg>`);
   }
 }
 
