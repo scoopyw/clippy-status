@@ -114,7 +114,7 @@ async function discord(content) {
   const res = await fetch(WEBHOOK, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ content, username: 'Clippy status', allowed_mentions: { parse: [] } }),
+    body: JSON.stringify({ content, username: 'Clippy status', allowed_mentions: { parse: ['everyone'] } }),
   });
   if (!res.ok) console.log(`discord: ${res.status}`);
 }
@@ -137,6 +137,8 @@ const incidents = await readJson('data/incidents.json', []);
 const results = await Promise.all(services.map((s) => check(s)));
 const current = { checkedAt: now, services: [] };
 
+// One @here per round, even when several services fall over together.
+let pinged = false;
 for (let i = 0; i < services.length; i++) {
   const svc = services[i];
   const r = results[i];
@@ -166,7 +168,8 @@ for (let i = 0; i < services.length; i++) {
     incidents.unshift({
       id: `${svc.id}-${since}`, service: svc.id, start: since, end: null, why: r.why, issue: issue?.number ?? null,
     });
-    await discord(`🔴 **${svc.name} is down** (${r.why}). <https://status.clippy.gg>`);
+    await discord(`${pinged ? '' : '@here '}🔴 **${svc.name} is down** (${r.why}). <https://status.clippy.gg>`);
+    pinged = true;
   } else if (!isDown && open) {
     // Only an outage someone was told about is announced as over; a single
     // failed round passes in silence.
