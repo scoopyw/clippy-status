@@ -1,11 +1,11 @@
 {
-  "checkedAt": "2027-01-02T00:25:30.445Z",
+  "checkedAt": "2027-01-02T00:30:30.454Z",
   "services": [
     {
       "id": "website",
       "status": "up",
       "code": 200,
-      "ms": 974,
+      "ms": 1003,
       "why": "",
       "since": "2026-12-27T10:25:30.351Z",
       "fails": 0
@@ -14,7 +14,7 @@
       "id": "api",
       "status": "up",
       "code": 200,
-      "ms": 550,
+      "ms": 655,
       "why": "",
       "since": "2026-12-27T10:25:30.351Z",
       "fails": 0
@@ -23,7 +23,7 @@
       "id": "signin",
       "status": "up",
       "code": 200,
-      "ms": 493,
+      "ms": 606,
       "why": "",
       "since": "2026-12-27T10:25:30.351Z",
       "fails": 0
@@ -32,7 +32,7 @@
       "id": "updates",
       "status": "up",
       "code": 200,
-      "ms": 486,
+      "ms": 554,
       "why": "",
       "since": "2026-11-13T19:51:41.371Z",
       "fails": 0
@@ -41,7 +41,7 @@
       "id": "updates-legacy",
       "status": "up",
       "code": 200,
-      "ms": 796,
+      "ms": 836,
       "why": "",
       "since": "2026-11-13T19:51:41.371Z",
       "fails": 0
@@ -50,7 +50,7 @@
       "id": "cdn",
       "status": "up",
       "code": 404,
-      "ms": 304,
+      "ms": 394,
       "why": "",
       "since": "2026-11-13T19:51:41.371Z",
       "fails": 0
